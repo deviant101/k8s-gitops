@@ -1,0 +1,72 @@
+# ApplicationSet — generates ONE ArgoCD Application per tenant/app, with zero
+# per-tenant manifests to hand-write. This is the whole multi-tenant engine.
+#
+# How it works (requirements §5.4.1):
+#   • Git FILES generator watches THIS repo (k8s-gitops) for every
+#     tenants/<cluster>/<tenant>/<app>/values.yaml. Decision 13 put the tenant
+#     values here, alongside this ApplicationSet.
+#   • For each match it reads the path segments (cluster/tenant/app) AND the
+#     `version` field inside the file (the release tag).
+#   • The generated Application is MULTI-SOURCE: the app's Helm chart from that
+#     app's OWN repo (deviant101/<app>, chart under helm/) pinned to the
+#     `version` tag, plus the tenant's values from this repo — nothing from a
+#     registry.
+#
+# Real apps: each app is its own repo whose name == the app path segment
+# (tenant-app, tenant-api), each with its chart under helm/. No shared chart.
+#
+# Onboarding a tenant = new values.yaml files appear here → new Applications.
+# Offboarding = the files disappear → prune removes the Applications. No edits
+# to this file per tenant.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenant-apps
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        # NOTE: GitHub owner is deviant101 — change if you use a different account/org.
+        repoURL: https://github.com/deviant101/k8s-gitops.git
+        revision: main
+        files:
+          - path: "tenants/*/*/*/values.yaml"
+  template:
+    metadata:
+      # e.g. cluster-a-uco-tenant-app  (cluster-tenant-app)
+      name: '{{index .path.segments 1}}-{{index .path.segments 2}}-{{index .path.segments 3}}'
+    spec:
+      # Prototype uses ArgoCD's built-in `default` project — no AppProject
+      # guardrail for now (deferred; see requirements.md §9 item 12).
+      project: default
+      sources:
+        # 1) the app's chart, from ITS OWN repo. Repo name is the app path
+        #    segment (deviant101/tenant-app, deviant101/tenant-api); the chart
+        #    lives under helm/. Pinned to the `version` release tag.
+        - repoURL: 'https://github.com/deviant101/{{index .path.segments 3}}.git'
+          targetRevision: '{{.version}}'
+          path: helm
+          helm:
+            # release name = tenant code, so chart objects come out as
+            # <tenant>-<chartName> (e.g. uco-tenant-app), matching the namespace.
+            releaseName: '{{index .path.segments 2}}'
+            valueFiles:
+              # 2) the tenant's own values file, pulled from THIS repo via $values
+              - $values/{{.path.path}}/values.yaml
+        # Decision 13: the values source is this same repo (k8s-gitops).
+        - repoURL: https://github.com/deviant101/k8s-gitops.git
+          targetRevision: main
+          ref: values
+      destination:
+        # cluster name comes straight out of the path — this is why the layout
+        # is cluster-first. Must match a cluster registered in ArgoCD.
+        name: '{{index .path.segments 1}}'
+        namespace: '{{index .path.segments 2}}-{{index .path.segments 3}}'
+      syncPolicy:
+        automated:
+          prune: true      # offboarding: file removed → resources pruned
+          selfHeal: true   # drift is corrected back to git
+        syncOptions:
+          - CreateNamespace=true

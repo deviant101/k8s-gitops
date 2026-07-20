@@ -1,0 +1,28 @@
+# The ONE thing a platform admin applies by hand, once per ArgoCD install:
+#   kubectl apply -f bootstrap/root-app.yaml
+# After that, ArgoCD manages this repo from git (app-of-apps): it syncs the
+# AppProject and the ApplicationSet, and the ApplicationSet takes over creating
+# per-tenant Applications. Everything else is GitOps from here on.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-bootstrap
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/deviant101/k8s-gitops.git
+    targetRevision: main
+    path: .
+    directory:
+      recurse: true
+      # Just the ApplicationSet for now. AppProject/quota guardrails are
+      # deferred in this prototype (see requirements.md §9 item 12).
+      include: 'applicationsets/*.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
