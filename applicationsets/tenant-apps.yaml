@@ -30,7 +30,7 @@ spec:
     - git:
         # NOTE: GitHub owner is deviant101 — change if you use a different account/org.
         repoURL: https://github.com/deviant101/k8s-gitops.git
-        revision: main
+        revision: master
         files:
           - path: "tenants/*/*/*/values.yaml"
   template:
@@ -57,7 +57,7 @@ spec:
               - $values/{{.path.path}}/values.yaml
         # Decision 13: the values source is this same repo (k8s-gitops).
         - repoURL: https://github.com/deviant101/k8s-gitops.git
-          targetRevision: main
+          targetRevision: master
           ref: values
       destination:
         # cluster name comes straight out of the path — this is why the layout
