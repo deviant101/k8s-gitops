@@ -1,0 +1,62 @@
+# ApplicationSet for the EU ArgoCD (hub) — one of THREE regional instances.
+#
+# Multi-region hub-and-spoke (requirements §5.7, Decision 18): there is one
+# ArgoCD per geographic region (us / uk / eu). Each region's ArgoCD runs ONLY
+# this region's ApplicationSet, whose Git Files generator globs ONLY that
+# region's subtree — so the EU ArgoCD never even sees US/UK tenant files. A
+# tenant's apps therefore run only on clusters in its compliance region.
+#
+# Path: tenants/<region>/<cluster>/<tenant>/<app>/values.yaml
+#   segment 1 = region (eu), 2 = cluster (spoke), 3 = tenant, 4 = app.
+# The destination cluster (segment 2) must be a spoke registered in THIS
+# regional ArgoCD.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenant-apps-eu
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        # NOTE: GitHub owner is deviant101 — change if you use a different account/org.
+        repoURL: https://github.com/deviant101/k8s-gitops.git
+        revision: master
+        files:
+          # region-scoped: this EU ArgoCD only picks up tenants/eu/*
+          - path: "tenants/eu/*/*/*/values.yaml"
+  template:
+    metadata:
+      # e.g. eu-cluster-a-tud-tenant-app  (region-cluster-tenant-app)
+      name: '{{index .path.segments 1}}-{{index .path.segments 2}}-{{index .path.segments 3}}-{{index .path.segments 4}}'
+    spec:
+      # Prototype uses ArgoCD's built-in `default` project (guardrails deferred; §9 item 12).
+      project: default
+      sources:
+        # the app's chart, from its OWN repo (deviant101/<app>, chart under helm/),
+        # pinned to the `version` release tag.
+        - repoURL: 'https://github.com/deviant101/{{index .path.segments 4}}.git'
+          targetRevision: '{{.version}}'
+          path: helm
+          helm:
+            # release name = tenant → objects come out as <tenant>-<chartName>.
+            releaseName: '{{index .path.segments 3}}'
+            valueFiles:
+              - $values/{{.path.path}}/values.yaml
+        - repoURL: https://github.com/deviant101/k8s-gitops.git
+          targetRevision: master
+          ref: values
+      destination:
+        # spoke cluster name from the path — must be registered in THIS region's ArgoCD.
+        name: '{{index .path.segments 2}}'
+        # ONE namespace per tenant: tenant-<tenant-code> (e.g. tenant-uco), shared
+        # by ALL the tenant's apps. Objects stay distinct via the chart name
+        # (<tenant>-<chartName>, e.g. uco-tenant-app / uco-tenant-api).
+        namespace: 'tenant-{{index .path.segments 3}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

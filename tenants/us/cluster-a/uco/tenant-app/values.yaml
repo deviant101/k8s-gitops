@@ -1,0 +1,8 @@
+# Tenant values for uco/tenant-app — overrides on top of the tenant-app chart.
+# 'version' is the release tag to deploy (read by the ApplicationSet).
+version: v0.1.1
+replicaCount: 2
+app:
+  name: "University of Central Oklahoma"
+  title: "University of Central Oklahoma"
+  message: "Hello from tenant-app"

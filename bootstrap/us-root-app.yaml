@@ -1,0 +1,26 @@
+# US region bootstrap — apply this ONCE, in the US ArgoCD:
+#   kubectl apply -f bootstrap/us-root-app.yaml
+# It makes the US ArgoCD manage regions/us/ from git (app-of-apps): it syncs the
+# US ApplicationSet, which then generates the per-tenant Applications for US
+# tenants only. Each region's ArgoCD applies ONLY its own root-app.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-bootstrap-us
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/deviant101/k8s-gitops.git
+    targetRevision: master
+    path: regions/us
+    directory:
+      recurse: true
+      include: '*.yaml'   # just this region's ApplicationSet
+  destination:
+    server: https://kubernetes.default.svc   # the US ArgoCD's own cluster
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

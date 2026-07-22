@@ -1,0 +1,26 @@
+# UK region bootstrap — apply this ONCE, in the UK ArgoCD:
+#   kubectl apply -f bootstrap/uk-root-app.yaml
+# It makes the UK ArgoCD manage regions/uk/ from git (app-of-apps): it syncs the
+# UK ApplicationSet, which then generates the per-tenant Applications for UK
+# tenants only. Each region's ArgoCD applies ONLY its own root-app.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-bootstrap-uk
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/deviant101/k8s-gitops.git
+    targetRevision: master
+    path: regions/uk
+    directory:
+      recurse: true
+      include: '*.yaml'   # just this region's ApplicationSet
+  destination:
+    server: https://kubernetes.default.svc   # the UK ArgoCD's own cluster
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
