@@ -3,6 +3,12 @@
 # repo's git release tag (read by the ApplicationSet). Values under `dragonfly:`
 # pass through to the upstream Dragonfly subchart.
 version: v0.1.0
+# `app` kept for structural consistency with the other apps; inert here (nothing
+# in the umbrella/subchart reads it).
+app:
+  name: "University of Central Oklahoma"
+  title: "University of Central Oklahoma"
+  message: "Dragonfly in-memory datastore"
 dragonfly:
   replicaCount: 1
   resources:
