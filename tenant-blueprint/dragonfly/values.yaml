@@ -1,0 +1,16 @@
+# Blueprint: default values for a tenant's Dragonfly instance. ArgoCD layers this
+# on top of the deviant101/dragonfly umbrella chart (which wraps the upstream
+# Dragonfly chart). 'version' is the git release tag of the deviant101/dragonfly
+# repo (read by the ApplicationSet). Values under `dragonfly:` pass through to the
+# upstream Dragonfly subchart. Onboard leaves these as-is (Dragonfly has no
+# display-name field — the identity patch is skipped for it).
+version: v0.1.0
+dragonfly:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
