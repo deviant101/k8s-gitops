@@ -1,0 +1,14 @@
+# Tenant values for uco/dragonfly — overrides on top of the deviant101/dragonfly
+# umbrella chart (wraps the upstream Dragonfly chart). 'version' is the umbrella
+# repo's git release tag (read by the ApplicationSet). Values under `dragonfly:`
+# pass through to the upstream Dragonfly subchart.
+version: v0.1.0
+dragonfly:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
