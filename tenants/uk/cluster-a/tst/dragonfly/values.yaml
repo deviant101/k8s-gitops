@@ -3,7 +3,7 @@
 # Dragonfly chart). 'version' is the git release tag of the deviant101/dragonfly
 # repo (read by the ApplicationSet). Values under `dragonfly:` pass through to the
 # upstream Dragonfly subchart.
-version: v0.1.1
+version: v0.1.0
 # `app` is kept for STRUCTURAL CONSISTENCY with the other apps (tenant-app /
 # tenant-api). It is inert here — the umbrella has no templates and the Dragonfly
 # subchart only receives the `dragonfly:` block, so nothing reads `app`. Onboard
